@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhishCheck - Spot the fake</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#14213d;color:#fff;font:16px/1.5 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1{font-size:2rem;margin:8px 0}
+.card{background:#fff;color:#14213d;border-radius:12px;overflow:hidden;margin-top:12px}
+#url{background:#e5e9f2;padding:10px 14px;font-family:monospace;word-break:break-all}
+.in{padding:16px}
+button{border:0;border-radius:8px;padding:14px;font-size:1.05rem;font-weight:700;width:100%;margin-top:10px;background:#fca311;color:#14213d}
+.row{display:flex;gap:10px}#real{background:#2a9d5c;color:#fff}#fake{background:#d1495b;color:#fff}
+#bar{height:10px;background:#34436b;border-radius:5px}#fill{height:10px;width:0;background:#fca311;border-radius:5px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>&#127907; PhishCheck</h1>
+<p>Can you tell a real message from a phishing trap? All examples are made up for learning.</p>
+<div id="bar"><div id="fill"></div></div>
+<p id="info"></p>
+<div class="card"><div id="url"></div><div class="in"><h2 id="title"></h2><p id="msg"></p></div></div>
+<div id="choices" class="row"><button id="real">Real</button><button id="fake">Phishing</button></div>
+<div id="answer" class="card" hidden><div class="in"><h2 id="verdict"></h2><p id="why"></p></div></div>
+<button id="next" hidden>Next</button>
+<div class="card"><div class="in"><h3>Safety tips</h3><ul><li>Check the spelling of the web address.</li><li>Never share an OTP or password.</li><li>Do not trust urgent threats or surprise prizes.</li><li>Open your bank app yourself instead of tapping a link.</li></ul></div></div>
+<div class="card"><div class="in"><h3>Your past scores</h3><ul id="history"></ul></div></div>
+</main>
+<script>
+// [address, title, message, isPhishing, reason]; all names and sites are fictional
+const Q = [
+['http://mybank-secure.verify-login.example','Account blocked!','Verify your password in 10 minutes or lose your money.',true,'Urgent threat, strange address and no HTTPS.'],
+['https://college.example/results','Exam results','Results are published. Log in from the college website as usual.',false,'Expected notice, normal address, no pressure.'],
+['https://amaz1ng-offers.example/win','You won a phone!','Pay a small delivery fee to claim your prize.',true,'Surprise prize plus a payment request. 1 is used in place of i.'],
+['https://shop.example/orders','Your order is shipped','Track it in the My Orders section of the app.',false,'It does not ask for a password, OTP or money.'],
+['SMS from an unknown number','KYC expiring','Send us your OTP to keep your SIM active.',true,'No genuine company asks for your OTP. This is smishing.'],
+['https://library.example','Book reminder','Your library book is due on Friday.',false,'Simple reminder with no suspicious request.'],
+['mail from it-support@c0llege-help.example','IT support','Reply with your login ID and password for an upgrade.',true,'Pretexting: fake identity, zero in the address, asks for password.'],
+['https://paytrust.example.secure-check.example','Refund waiting','Enter your UPI PIN to receive money.',true,'The real domain is the last part. A PIN is never needed to receive money.']
+];
+const $ = id => document.getElementById(id), KEY = 'phishcheck';
+let i = 0, score = 0;
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e) { return []; } }
+function history(){ $('history').innerHTML = load().slice(-5).reverse().map(x => '<li>' + x + '</li>').join('') || '<li>Finish the quiz to see your score here.</li>'; }
+function show(){
+  const [u,t,m] = Q[i];
+  $('url').textContent = u; $('title').textContent = t; $('msg').textContent = m;
+  $('info').textContent = 'Question ' + (i+1) + ' of ' + Q.length + ' | Score ' + score;
+  $('fill').style.width = i / Q.length * 100 + '%';
+  $('choices').hidden = false; $('answer').hidden = $('next').hidden = true;
+}
+function pick(phish){
+  const right = phish === Q[i][3];
+  if (right) score++;
+  $('verdict').textContent = (right ? 'Correct! ' : 'Wrong. ') + 'This is ' + (Q[i][3] ? 'phishing.' : 'real.');
+  $('why').textContent = Q[i][4];
+  $('info').textContent = 'Question ' + (i+1) + ' of ' + Q.length + ' | Score ' + score;
+  $('choices').hidden = true; $('answer').hidden = $('next').hidden = false;
+  $('next').textContent = i === Q.length-1 ? 'See result' : 'Next';
+}
+$('real').onclick = () => pick(false);
+$('fake').onclick = () => pick(true);
+$('next').onclick = () => {
+  if (i === Q.length) { i = 0; score = 0; return show(); }
+  if (++i < Q.length) return show();
+  $('fill').style.width = '100%';
+  $('url').textContent = 'Result';
+  $('title').textContent = score + ' out of ' + Q.length;
+  $('msg').textContent = score >= 7 ? 'Great, you are hard to fool.' : score >= 5 ? 'Good, but check addresses more carefully.' : 'Read the safety tips and try again.';
+  $('answer').hidden = true; $('next').textContent = 'Play again';
+  const d = load(); d.push(new Date().toLocaleString() + ': ' + score + '/' + Q.length);
+  try { localStorage.setItem(KEY, JSON.stringify(d)); } catch(e) {}
+  history();
+};
+show(); history();
+</script></body></html>
